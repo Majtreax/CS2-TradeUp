@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Explore CS2 skin trade-up paths. Filter by weapon type, rarity, collection, and see possible trade-up inputs and outcomes.">
+    <title>CS2 Trade-Up Explorer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="content-wrapper">
+        <!-- =========================================
+             1. FILTER BAR SECTION
+             ========================================= -->
+        <div class="filter-container">
+
+            <!-- 1A. Weapon Type (Genre) Filter Navigation -->
+            <div class="genre-nav">
+                <button class="nav-btn genre-btn" onclick="setFilter('genre','Pistol',this)">Pistol</button>
+                <button class="nav-btn genre-btn" onclick="setFilter('genre','Heavy',this)">Heavy</button>
+                <button class="nav-btn genre-btn" onclick="setFilter('genre','SMG',this)">SMG</button>
+                <button class="nav-btn genre-btn" onclick="setFilter('genre','Rifle',this)">Rifle</button>
+                <button class="nav-btn genre-btn" onclick="setFilter('genre','Knife',this)">Knife</button>
+                <button class="nav-btn genre-btn" onclick="setFilter('genre','Glove',this)">Glove</button>
+                <button class="nav-btn genre-btn active" onclick="setFilter('genre','',this)">All Types</button>
+            </div>
+
+            <!-- 1B. Rarity Tier Filter Navigation -->
+            <div class="rarity-nav">
+                <button class="nav-btn rarity-btn rarity-btn-industrial"
+                    onclick="setFilter('rarity','Industrial Grade',this)">Industrial</button>
+                <button class="nav-btn rarity-btn rarity-btn-milspec"
+                    onclick="setFilter('rarity','Mil-Spec Grade',this)">Mil-Spec</button>
+                <button class="nav-btn rarity-btn rarity-btn-restricted"
+                    onclick="setFilter('rarity','Restricted',this)">Restricted</button>
+                <button class="nav-btn rarity-btn rarity-btn-classified"
+                    onclick="setFilter('rarity','Classified',this)">Classified</button>
+                <button class="nav-btn rarity-btn rarity-btn-covert"
+                    onclick="setFilter('rarity','Covert',this)">Covert</button>
+                <button class="nav-btn rarity-btn rarity-btn-gold"
+                    onclick="setFilter('rarity','Rare Special Item',this)">Gold</button>
+                <button class="nav-btn rarity-btn rarity-btn-all active" onclick="setFilter('rarity','',this)">All
+                    Rarities</button>
+            </div>
+
+            <!-- 1C. Text Search Dropdowns -->
+            <div class="search-row">
+                <div class="custom-select">
+                    <input type="search" id="search-weapon" placeholder="Weapon" autocomplete="off">
+                    <div class="dropdown-list" id="dropdown-weapon"></div>
+                </div>
+                <div class="custom-select">
+                    <input type="search" id="search-collection" placeholder="Collection" autocomplete="off">
+                    <div class="dropdown-list" id="dropdown-collection"></div>
+                </div>
+                <button class="action-btn" id="clear-btn" onclick="clearFilters()">Reset</button>
+            </div>
+        </div>
+
+        <!-- =========================================
+             2. EMPTY STATE NOTIFICATION
+             ========================================= -->
+        <!-- Hidden by default, shown when filters yield 0 results -->
+        <div id="no-results-msg">
+            <h3>No Items Found</h3>
+            <p>There are no items matching your current filter combination.</p>
+            <button class="action-btn" onclick="clearFilters()">Reset All Filters</button>
+        </div>
+
+        <!-- =========================================
+             3. MAIN CONTENT GRID
+             ========================================= -->
+        <!-- Contains the generated collection sections and skin cards -->
+        <div id="collections-container"></div>
+    </div>
+
+    <!-- =========================================
+         4. TRADE-UP SIMULATION MODAL
+         ========================================= -->
+    <div id="overlay" onclick="closePanel()"></div>
+    <div id="path-panel">
+        <span class="close-btn" onclick="closePanel()">✕</span>
+        <h2 class="modal-title">Trade-Up Simulation</h2>
+        <div class="modal-content">
+
+            <!-- Left Column: Required items to craft the target string -->
+            <div class="modal-column">
+                <h3 class="modal-header">Inputs</h3>
+                <div class="modal-grid" id="inputs-list"></div>
+            </div>
+
+            <!-- Right Column: Possible outcomes from the trade-up contract -->
+            <div class="modal-column">
+                <h3 class="modal-header">Possible Outcomes</h3>
+                <div class="modal-grid" id="outcomes-list"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- =========================================
+         JAVASCRIPT LOGIC
+         ========================================= -->
+    <script>
+        /* ── CONSTANTS & GLOBAL STATE ────────────────────────────── */
+
+        // Defines the exact hierarchy of skin rarities for sorting and trade-up logic
+        const RARITY_TIERS = [
+            'Consumer Grade', 'Industrial Grade', 'Mil-Spec Grade',
+            'Restricted', 'Classified', 'Covert', 'Rare Special Item'
+        ];
+
+        let rawDB = {};         // Original dict: Collection Name -> Rarity -> Array of Skins
+        let flatDB = [];        // Flattened array of all skins for fast filtering
+        let currentGenre = '';  // Currently selected weapon type (e.g. "Rifle")
+        let currentRarity = ''; // Currently selected rarity tier (e.g. "Restricted")
+
+        /* ── INITIALIZATION ──────────────────────────────────────── */
+
+        /**
+         * Fetches the compiled database.json, populates internal data structures,
+         * initializes the dropdown UI, and triggers the initial render.
+         */
+        async function initApp() {
+            try {
+                const res = await fetch('database.json');
+                rawDB = await res.json();
+
+                // Flatten database for easier array-based filtering later
+                for (const [collection, rarities] of Object.entries(rawDB)) {
+                    for (const [rarity, skins] of Object.entries(rarities)) {
+                        for (const skin of skins) {
+                            skin.collection = collection;
+                            skin.rarity = rarity;
+                            flatDB.push(skin);
+                        }
+                    }
+                }
+
+                populateDropdowns();
+                renderCards();
+            } catch (err) {
+                console.error('Failed to load database.json. Check network or file path.', err);
+            }
+        }
+
+        /* ── DROPDOWN SEARCH UI ──────────────────────────────────── */
+
+        /**
+         * Extracts unique weapon names and collection names from the database 
+         * and injects them as selectable dropdown items in the search UI.
+         */
+        function populateDropdowns() {
+            const weapons = [...new Set(flatDB.map(s => s.weapon).filter(Boolean))].sort();
+            const collections = Object.keys(rawDB).sort();
+
+            const toOptions = arr =>
+                arr.map(v => `<div class="dropdown-item" data-value="${v}">${v}</div>`).join('');
+
+            document.getElementById('dropdown-weapon').innerHTML = toOptions(weapons);
+            document.getElementById('dropdown-collection').innerHTML = toOptions(collections);
+
+            ['search-weapon', 'search-collection'].forEach(setupDropdown);
+        }
+
+        /**
+         * Binds focus, input, and click event listeners to a specific custom 
+         * dropdown field to handle type-ahead filtering and option selection.
+         */
+        function setupDropdown(id) {
+            const input = document.getElementById(id);
+            const wrapper = input.closest('.custom-select');
+            const list = wrapper.querySelector('.dropdown-list');
+            const items = list.querySelectorAll('.dropdown-item');
+
+            // Show list when user focuses the input
+            input.addEventListener('focus', () => list.style.display = 'block');
+
+            // Filter list options locally as user types
+            input.addEventListener('input', () => {
+                const q = input.value.toLowerCase();
+                items.forEach(i => {
+                    i.style.display = i.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+                });
+                renderCards(); // Re-render main grid to match typed query
+            });
+
+            // Handle user clicking an option from the dropdown list
+            items.forEach(i => i.addEventListener('click', () => {
+                input.value = i.dataset.value;
+                list.style.display = 'none';
+                renderCards();
+            }));
+
+            // Close dropdown if user clicks completely outside of the element
+            document.addEventListener('click', e => {
+                if (!wrapper.contains(e.target)) list.style.display = 'none';
+            });
+        }
+
+        /* ── FILTERING CONTROLS ──────────────────────────────────── */
+
+        /**
+         * Applies a top-level button filter (Weapon Type or Rarity).
+         * @param {string} type - Either 'genre' or 'rarity'
+         * @param {string} value - The specific value to filter against (or '' for all)
+         * @param {HTMLElement} btn - The clicked DOM element to apply the active class
+         */
+        function setFilter(type, value, btn) {
+            const isGenre = type === 'genre';
+            if (isGenre) { currentGenre = value; }
+            else { currentRarity = value; }
+
+            const selector = isGenre ? '.genre-btn' : '.rarity-btn';
+            document.querySelectorAll(selector).forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            renderCards();
+        }
+
+        /**
+         * Completely resets all dropdowns and button filters back to defaults.
+         */
+        function clearFilters() {
+            document.getElementById('search-weapon').value = '';
+            document.getElementById('search-collection').value = '';
+            currentGenre = '';
+            currentRarity = '';
+
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.genre-btn[onclick*="\'\'"]').classList.add('active');
+            document.querySelector('.rarity-btn-all').classList.add('active');
+
+            renderCards();
+        }
+
+        /* ── UTILITIES ───────────────────────────────────────────── */
+
+        /**
+         * Translates a standard Valve rarity string into a specific CSS class name.
+         * @param {string} r - The rarity string (e.g. 'Mil-Spec Grade')
+         * @returns {string} The CSS class (e.g. 'rarity-milspec')
+         */
+        function getRarityClass(r) {
+            if (!r) return '';
+            const low = r.toLowerCase();
+            if (low.includes('mil-spec')) return 'rarity-milspec';
+            if (low.includes('special item')) return 'rarity-gold';
+            return 'rarity-' + low.replace(/ grade/g, '').replace(/ /g, '-');
+        }
+
+        /* ── RENDERING ENGINE ────────────────────────────────────── */
+
+        /**
+         * Constructs the DOM element for a single skin card.
+         * @param {Object} item - The skin object
+         * @param {Object} options - Rendering flags configuring where the card is drawn
+         * @returns {HTMLElement} The interactive card div
+         */
+        function buildCard(item, { modal = false, target = false, chance = null } = {}) {
+            const card = document.createElement('div');
+            card.className = `card ${getRarityClass(item.rarity)}`;
+
+            if (modal) {
+                card.style.width = '120px'; // Shorter width for modal usage
+                if (target) card.classList.add('is-target');
+            } else {
+                card.onclick = () => openTradeUp(item.id);
+            }
+
+            const name = item.full_name || item.name;
+
+            // Generate optional badges if data exists
+            const floatBadge = item.min_float != null
+                ? `<div class="float-badge">${item.min_float.toFixed(2)}-${item.max_float.toFixed(2)}</div>`
+                : '';
+
+            const chanceBadge = chance
+                ? `<div class="chance-badge">${chance}%</div>`
+                : '';
+
+            card.innerHTML = `
+            <div class="img-container">
+                <img src="${item.image}" alt="${name}">
+                ${floatBadge}${chanceBadge}
+            </div>
+            <div class="card-name">${name}</div>`;
+
+            return card;
+        }
+
+        /**
+         * Evaluates all active filters, groups remaining skins by collection,
+         * injects the responsive UI sections, and handles empty states.
+         */
+        function renderCards() {
+            const weaponQ = document.getElementById('search-weapon').value.toLowerCase();
+            const collectionQ = document.getElementById('search-collection').value;
+
+            // 1. Filter Pass
+            const results = flatDB.filter(item => {
+                if (currentRarity && item.rarity !== currentRarity) return false;
+                if (collectionQ && item.collection !== collectionQ) return false;
+                if (weaponQ && (!item.weapon || !item.weapon.toLowerCase().includes(weaponQ))) return false;
+
+                if (currentGenre) {
+                    // Check against both the broad weapon_type (e.g. Rifle) and specific weapon (e.g. AK-47)
+                    const hay = `${item.weapon_type} ${item.weapon}`.toLowerCase();
+                    if (!hay.includes(currentGenre.toLowerCase())) return false;
+                }
+                return true;
+            });
+
+            // 2. Grouping Pass
+            const grouped = {};
+            for (const item of results) {
+                (grouped[item.collection] ??= []).push(item);
+            }
+
+            const container = document.getElementById('collections-container');
+            const noResultsMsg = document.getElementById('no-results-msg');
+            container.innerHTML = '';
+
+            // Handle empty state
+            if (!Object.keys(grouped).length) {
+                noResultsMsg.style.display = 'flex';
+                return;
+            }
+
+            noResultsMsg.style.display = 'none';
+
+            // 3. Rendering Pass
+            for (const colName of Object.keys(grouped).sort()) {
+                const items = grouped[colName];
+                const section = document.createElement('div');
+
+                // Assign layout class based on content density to affect CSS flex logic
+                const sizeClass = items.length <= 3 ? 'col-small' : 'col-large';
+                section.className = `collection-section ${sizeClass}`;
+                section.innerHTML = `<h2 class="collection-header">${colName}</h2>`;
+
+                const grid = document.createElement('div');
+                grid.className = 'grid';
+
+                // Sort skins within this collection by rarity before rendering
+                items
+                    .sort((a, b) => RARITY_TIERS.indexOf(b.rarity) - RARITY_TIERS.indexOf(a.rarity))
+                    .forEach(item => grid.appendChild(buildCard(item)));
+
+                section.appendChild(grid);
+                container.appendChild(section);
+            }
+        }
+
+        /* ── TRADE-UP MODAL ENGINE ───────────────────────────────── */
+
+        /**
+         * Calculates possible trade-up paths for a clicked skin and displays 
+         * the inputs and outcomes inside the modal overlay.
+         * @param {string} id - The unique ID of the clicked skin
+         */
+        function openTradeUp(id) {
+            const target = flatDB.find(s => String(s.id) === String(id));
+            if (!target) return;
+
+            const tierIdx = RARITY_TIERS.indexOf(target.rarity);
+            if (tierIdx <= 0) return; // Disallow trade-ups from Consumer Grade or unknown
+
+            // Determine previous tier (ingredients) and current tier (outcomes) within same collection
+            const prevRarity = RARITY_TIERS[tierIdx - 1];
+            const ingredients = rawDB[target.collection]?.[prevRarity] ?? [];
+            const outcomes = rawDB[target.collection]?.[target.rarity] ?? [];
+
+            // Calculate baseline probabilities (this assumes a single-collection contract)
+            const chance = outcomes.length ? (100 / outcomes.length).toFixed(2) : 0;
+
+            // Display the modal
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('path-panel').style.display = 'flex';
+
+            const inputsEl = document.getElementById('inputs-list');
+            const outcomesEl = document.getElementById('outcomes-list');
+            inputsEl.innerHTML = '';
+            outcomesEl.innerHTML = '';
+
+            // Render the input skins required
+            for (const i of ingredients) {
+                inputsEl.appendChild(buildCard({ ...i, rarity: prevRarity }, { modal: true }));
+            }
+
+            // Render the resultant skin possibilities
+            for (const o of outcomes) {
+                outcomesEl.appendChild(
+                    buildCard(
+                        { ...o, rarity: target.rarity },
+                        { modal: true, target: String(o.id) === String(target.id), chance }
+                    )
+                );
+            }
+        }
+
+        /**
+         * Closes the active trade-up modal panel.
+         */
+        function closePanel() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('path-panel').style.display = 'none';
+        }
+
+        /* ── INIT LAUNCH ─────────────────────────────────────────── */
+        window.onload = initApp;
+    </script>
+</body>
+
+</html>

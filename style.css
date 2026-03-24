@@ -1,0 +1,565 @@
+/* =========================================
+   1. VARIABLES & BASE SETUP
+   ========================================= */
+:root {
+    --bg-body: #090a0f;
+    --bg-panel: #13161c;
+    --bg-ui: #1a1d26;
+    --border-subtle: #272c36;
+    --border-focus: #3b4252;
+    --text-main: #f8fafc;
+    --text-muted: #8b9bb4;
+
+    --accent-purple-rgb: 124, 58, 237;
+    --accent-purple: rgb(var(--accent-purple-rgb));
+    --accent-purple-soft: #a78bfa;
+    --accent-purple-transparent: rgba(var(--accent-purple-rgb), 0.15);
+
+    --success-green: #a4d007;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-body);
+    color: var(--text-muted);
+    margin: 0;
+    padding: 10px;
+}
+
+
+/* =========================================
+   2. SHARED LAYOUT & STRUCTURAL UTILITIES
+   ========================================= */
+body,
+.content-wrapper,
+.filter-container,
+.collection-section,
+#no-results-msg,
+#path-panel,
+.modal-column,
+.modal-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.genre-nav,
+.rarity-nav,
+.search-row,
+.grid,
+.modal-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+}
+
+.filter-container,
+.card,
+#path-panel,
+#no-results-msg,
+.dropdown-list {
+    background: var(--bg-panel);
+}
+
+.filter-container,
+.card,
+#path-panel,
+.custom-select input {
+    border: 1px solid var(--border-subtle);
+}
+
+.genre-nav,
+.rarity-nav,
+.collection-header,
+.modal-header {
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.collection-header,
+.modal-title,
+#no-results-msg,
+.custom-select input,
+.dropdown-item,
+.card,
+.modal-header {
+    text-align: center;
+}
+
+.content-wrapper {
+    max-width: 1400px;
+    width: 100%;
+}
+
+
+/* =========================================
+   3. RESPONSIVE COLLECTIONS LAYOUT
+   ========================================= */
+#collections-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+}
+
+/* Small collections (≤3 items) — max 300px wide, center naturally */
+.collection-section.col-small {
+    flex: 1 1 260px;
+    max-width: 380px;
+    margin-bottom: 0;
+}
+
+/* Large collections (>3 items) — always full width */
+.collection-section.col-large {
+    flex: 1 1 100%;
+    width: 100%;
+}
+
+
+/* =========================================
+   4. SHARED TYPOGRAPHY
+   ========================================= */
+.collection-header,
+.modal-title,
+#no-results-msg h3 {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 0;
+}
+
+.collection-header {
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    width: 100%;
+}
+
+.modal-title {
+    margin-bottom: 20px;
+}
+
+#no-results-msg h3 {
+    margin-bottom: 8px;
+}
+
+.custom-select input,
+.dropdown-item,
+.modal-header {
+    font-size: 13px;
+}
+
+.custom-select input,
+.dropdown-item {
+    font-weight: bold;
+    color: var(--text-main);
+}
+
+.modal-header {
+    width: 80%;
+    padding-bottom: 6px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+
+.nav-btn,
+.action-btn,
+.card-name {
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.card-name {
+    color: var(--text-main);
+    margin-top: 6px;
+}
+
+
+/* =========================================
+   5. INTERACTIVE ELEMENTS (Buttons & Inputs)
+   ========================================= */
+.nav-btn,
+.action-btn {
+    text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.nav-btn:hover {
+    color: var(--text-main);
+    background: var(--bg-ui);
+    border-color: var(--border-subtle);
+}
+
+.genre-btn.active,
+.rarity-btn-all.active,
+.action-btn {
+    background: var(--accent-purple-transparent);
+    border: 1px solid rgba(var(--accent-purple-rgb), 0.4);
+    color: var(--accent-purple-soft);
+}
+
+.action-btn {
+    padding: 6px 14px;
+}
+
+#clear-btn {
+    flex: 0 1 120px;
+}
+
+.action-btn:hover {
+    background: rgba(var(--accent-purple-rgb), 0.25);
+    box-shadow: 0 2px 8px rgba(var(--accent-purple-rgb), 0.2);
+    color: var(--text-main);
+}
+
+.custom-select input {
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: var(--bg-ui);
+    outline: none;
+    transition: 0.2s;
+}
+
+.custom-select input:focus {
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 0 2px rgba(var(--accent-purple-rgb), 0.2);
+}
+
+
+/* =========================================
+   6. DYNAMIC RARITY ENGINE 
+   ========================================= */
+/* Maps logical rarities to specific Valve colors */
+.rarity-btn-consumer,
+.rarity-consumer {
+    --r-rgb: 176, 195, 217;
+}
+
+.rarity-btn-industrial,
+.rarity-industrial {
+    --r-rgb: 94, 152, 217;
+}
+
+.rarity-btn-milspec,
+.rarity-milspec {
+    --r-rgb: 75, 105, 255;
+}
+
+.rarity-btn-restricted,
+.rarity-restricted {
+    --r-rgb: 136, 71, 255;
+}
+
+.rarity-btn-classified,
+.rarity-classified {
+    --r-rgb: 211, 44, 230;
+}
+
+.rarity-btn-covert,
+.rarity-covert {
+    --r-rgb: 235, 75, 75;
+}
+
+.rarity-btn-gold,
+.rarity-gold {
+    --r-rgb: 255, 215, 0;
+}
+
+[class*="rarity-btn-"]:not(.rarity-btn-all).active {
+    color: rgb(var(--r-rgb));
+    border-color: rgba(var(--r-rgb), 0.4);
+    background: rgba(var(--r-rgb), 0.1);
+}
+
+.card[class*="rarity-"] {
+    border-bottom: 3px solid rgb(var(--r-rgb));
+}
+
+.card.rarity-gold {
+    box-shadow: 0 4px 12px rgba(var(--r-rgb), 0.15);
+}
+
+
+/* =========================================
+   7. SPECIFIC COMPONENTS 
+   ========================================= */
+
+/* Filter Top Bar */
+.filter-container {
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.genre-nav {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+}
+
+.rarity-nav {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+}
+
+.search-row {
+    gap: 8px;
+}
+
+/* Custom Dropdown Autocomplete */
+.custom-select {
+    position: relative;
+    flex: 1 1 200px;
+    max-width: 400px;
+}
+
+.dropdown-list {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border-focus);
+    border-radius: 0 0 6px 6px;
+    z-index: 50;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
+.dropdown-item {
+    padding: 8px;
+    cursor: pointer;
+    transition: 0.1s;
+}
+
+.dropdown-item:nth-child(even) {
+    background: var(--bg-ui);
+}
+
+.dropdown-item:hover {
+    background: var(--accent-purple-transparent);
+    color: var(--accent-purple-soft);
+}
+
+/* Collection Wrapping Elements */
+.collection-section {
+    margin-bottom: 12px;
+    width: 100%;
+    background: var(--bg-panel);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border-subtle);
+}
+
+.grid {
+    gap: 10px;
+}
+
+.modal-grid {
+    gap: 10px;
+}
+
+/* Individual Skin Cards */
+.card {
+    width: 130px;
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+    justify-content: space-between;
+}
+
+.card:hover {
+    border-color: var(--accent-purple);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
+}
+
+.img-container {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100px;
+}
+
+.img-container img {
+    max-width: 100%;
+    max-height: 100px;
+    object-fit: contain;
+}
+
+/* Card Badges (Float Range & Probability) */
+.float-badge,
+.chance-badge {
+    position: absolute;
+    color: var(--text-main);
+    padding: 3px 5px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.float-badge {
+    top: -5px;
+    right: -5px;
+    background: #000;
+    font-size: 10px;
+    font-weight: 900;
+    z-index: 5;
+}
+
+.chance-badge {
+    top: -5px;
+    left: -5px;
+    background: var(--success-green);
+    color: #000;
+    font-size: 9px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    font-weight: 900;
+}
+
+/* Trade-Up Simulation Modal */
+#overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 100;
+    backdrop-filter: blur(4px);
+}
+
+#path-panel {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 20px;
+    border-radius: 12px;
+    width: 95%;
+    max-width: 900px;
+    max-height: 90vh;
+    z-index: 150;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+}
+
+.modal-content {
+    gap: 20px;
+    width: 100%;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.modal-column {
+    width: 100%;
+}
+
+.close-btn {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 20px;
+    transition: 0.2s;
+}
+
+.close-btn:hover {
+    color: #eb4b4b;
+}
+
+.is-target {
+    border: 1px solid var(--success-green) !important;
+    box-shadow: 0 0 10px var(--success-green);
+}
+
+/* Empty State Message */
+#no-results-msg {
+    display: none;
+    justify-content: center;
+    padding: 30px 15px;
+    border: 2px dashed var(--border-focus);
+    border-radius: 8px;
+    margin-top: 15px;
+    max-width: 500px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+#no-results-msg p {
+    margin-bottom: 20px;
+    font-size: 13px;
+}
+
+
+/* =========================================
+   8. SCROLLBARS & MEDIA QUERIES
+   ========================================= */
+
+/* Custom Scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-focus) var(--bg-body);
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-body);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-focus);
+    border-radius: 6px;
+    border: 2px solid var(--bg-body);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-purple-soft);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 650px) {
+    #collections-container {
+        grid-template-columns: 1fr;
+    }
+
+    .nav-btn {
+        flex: 1 1 calc(33% - 6px);
+        padding: 6px 4px;
+        font-size: 10px;
+    }
+
+    .custom-select,
+    #clear-btn {
+        flex: 1 1 100%;
+        max-width: 100%;
+    }
+}
