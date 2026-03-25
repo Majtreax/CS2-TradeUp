@@ -32,7 +32,6 @@ body {
     padding: 10px;
 }
 
-
 /* =========================================
    2. SHARED LAYOUT & STRUCTURAL UTILITIES
    ========================================= */
@@ -40,23 +39,26 @@ body,
 .content-wrapper,
 .filter-container,
 .collection-section,
-#no-results-msg,
-#path-panel,
-.modal-column,
-.modal-content {
+#no-results-msg {
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 .genre-nav,
-.rarity-nav,
 .search-row,
-.grid,
+.grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+}
+
 .modal-grid {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    gap: 10px;
     width: 100%;
 }
 
@@ -76,7 +78,6 @@ body,
 }
 
 .genre-nav,
-.rarity-nav,
 .collection-header,
 .modal-header {
     border-bottom: 1px solid var(--border-subtle);
@@ -97,10 +98,11 @@ body,
     width: 100%;
 }
 
-
 /* =========================================
-   3. RESPONSIVE COLLECTIONS LAYOUT
-   ========================================= */
+ * 3. RESPONSIVE COLLECTIONS LAYOUT
+ * ========================================= */
+
+/* Grid container to auto-flow collection blocks */
 #collections-container {
     display: flex;
     flex-wrap: wrap;
@@ -109,19 +111,18 @@ body,
     width: 100%;
 }
 
-/* Small collections (≤3 items) — max 300px wide, center naturally */
+/* Fallback width logic for collections with very few skins (forces compactness) */
 .collection-section.col-small {
     flex: 1 1 260px;
     max-width: 380px;
     margin-bottom: 0;
 }
 
-/* Large collections (>3 items) — always full width */
+/* Expands wide for heavily populated collections */
 .collection-section.col-large {
     flex: 1 1 100%;
     width: 100%;
 }
-
 
 /* =========================================
    4. SHARED TYPOGRAPHY
@@ -144,7 +145,16 @@ body,
 }
 
 .modal-title {
+    margin-bottom: 5px;
+    padding: 0 30px;
+}
+
+#sim-summary {
+    text-align: center;
     margin-bottom: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--accent-purple-soft);
 }
 
 #no-results-msg h3 {
@@ -164,7 +174,7 @@ body,
 }
 
 .modal-header {
-    width: 80%;
+    width: 100%;
     padding-bottom: 6px;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -180,8 +190,8 @@ body,
 .card-name {
     color: var(--text-main);
     margin-top: 6px;
+    margin-bottom: 8px;
 }
-
 
 /* =========================================
    5. INTERACTIVE ELEMENTS (Buttons & Inputs)
@@ -210,7 +220,6 @@ body,
 }
 
 .genre-btn.active,
-.rarity-btn-all.active,
 .action-btn {
     background: var(--accent-purple-transparent);
     border: 1px solid rgba(var(--accent-purple-rgb), 0.4);
@@ -225,19 +234,37 @@ body,
     flex: 0 1 120px;
 }
 
-.action-btn:hover {
-    background: rgba(var(--accent-purple-rgb), 0.25);
-    box-shadow: 0 2px 8px rgba(var(--accent-purple-rgb), 0.2);
-    color: var(--text-main);
-}
-
 .custom-select input {
     width: 100%;
-    padding: 6px 10px;
+    padding: 6px 30px 6px 10px;
     border-radius: 4px;
     background: var(--bg-ui);
     outline: none;
     transition: 0.2s;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.clear-search-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    display: none;
+    z-index: 10;
+    transition: 0.2s;
+}
+
+.clear-search-btn:hover {
+    transform: translateY(-50%) scale(1.05);
 }
 
 .custom-select input:focus {
@@ -245,52 +272,38 @@ body,
     box-shadow: 0 0 0 2px rgba(var(--accent-purple-rgb), 0.2);
 }
 
-
 /* =========================================
    6. DYNAMIC RARITY ENGINE 
    ========================================= */
-/* Maps logical rarities to specific Valve colors */
-.rarity-btn-consumer,
 .rarity-consumer {
     --r-rgb: 176, 195, 217;
 }
 
-.rarity-btn-industrial,
 .rarity-industrial {
     --r-rgb: 94, 152, 217;
 }
 
-.rarity-btn-milspec,
 .rarity-milspec {
     --r-rgb: 75, 105, 255;
 }
 
-.rarity-btn-restricted,
 .rarity-restricted {
     --r-rgb: 136, 71, 255;
 }
 
-.rarity-btn-classified,
 .rarity-classified {
     --r-rgb: 211, 44, 230;
 }
 
-.rarity-btn-covert,
 .rarity-covert {
     --r-rgb: 235, 75, 75;
 }
 
-.rarity-btn-gold,
 .rarity-gold {
     --r-rgb: 255, 215, 0;
 }
 
-[class*="rarity-btn-"]:not(.rarity-btn-all).active {
-    color: rgb(var(--r-rgb));
-    border-color: rgba(var(--r-rgb), 0.4);
-    background: rgba(var(--r-rgb), 0.1);
-}
-
+/* Rarity button active states */
 .card[class*="rarity-"] {
     border-bottom: 3px solid rgb(var(--r-rgb));
 }
@@ -299,12 +312,9 @@ body,
     box-shadow: 0 4px 12px rgba(var(--r-rgb), 0.15);
 }
 
-
 /* =========================================
-   7. SPECIFIC COMPONENTS 
-   ========================================= */
-
-/* Filter Top Bar */
+ * 7. SPECIFIC COMPONENTS 
+ * ========================================= */
 .filter-container {
     border-radius: 8px;
     padding: 10px;
@@ -315,18 +325,137 @@ body,
 .genre-nav {
     padding-bottom: 8px;
     margin-bottom: 8px;
+    gap: 6px;
 }
 
-.rarity-nav {
-    padding-bottom: 10px;
-    margin-bottom: 10px;
+.genre-btn {
+    border-radius: 20px;
+    padding: 6px 16px;
+}
+
+/* 
+ * Rarity Slider 
+ * The visual track is divided into exactly 8 equal sections (12.5% each)
+ * The actual input[type="range"] sits invisibly on top and is geometrically 
+ * sized so the thumb snaps precisely to the midpoint of each color block
+ */
+.rarity-slider-wrapper {
+    position: relative;
+    width: 100%;
+    height: 48px;
+    padding: 0;
+    margin-bottom: 6px;
+    margin-top: 10px;
+}
+
+.rarity-slider-wrapper::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right,
+            var(--text-muted) 0% 12.5%,
+            rgb(176, 195, 217) 12.5% 25%,
+            rgb(94, 152, 217) 25% 37.5%,
+            rgb(75, 105, 255) 37.5% 50%,
+            rgb(136, 71, 255) 50% 62.5%,
+            rgb(211, 44, 230) 62.5% 75%,
+            rgb(235, 75, 75) 75% 87.5%,
+            rgb(255, 215, 0) 87.5% 100%);
+    pointer-events: none;
+}
+
+/* 
+ * Transparent overlay slider positioned to cover the 12.5% center points 
+ * (87.5% inner travel distance + 18px thumb width)
+ */
+#rarity-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(87.5% + 18px);
+    height: 18px;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+    margin: 0;
+    z-index: 2;
+}
+
+#rarity-slider::-webkit-slider-track {
+    background: transparent;
+    border: none;
+}
+
+#rarity-slider::-moz-range-track {
+    background: transparent;
+    border: none;
+}
+
+#rarity-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text-main);
+    border: 2px solid var(--accent-purple);
+    box-shadow: 0 0 6px rgba(var(--accent-purple-rgb), 0.5);
+    cursor: pointer;
+    transition: box-shadow 0.2s;
+    margin-top: 0;
+}
+
+#rarity-slider::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 12px rgba(var(--accent-purple-rgb), 0.8);
+}
+
+#rarity-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text-main);
+    border: 2px solid var(--accent-purple);
+    box-shadow: 0 0 6px rgba(var(--accent-purple-rgb), 0.5);
+    cursor: pointer;
+}
+
+.rarity-slider-labels {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+}
+
+.rarity-label {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: none;
+    transition: text-shadow 0.2s;
+}
+
+.rarity-label.active {
+    display: block;
+    text-shadow: 0 0 8px currentColor, 0 0 16px currentColor;
 }
 
 .search-row {
     gap: 8px;
 }
 
-/* Custom Dropdown Autocomplete */
+/* Main wrapping container to anchor absolute dropdown lists */
 .custom-select {
     position: relative;
     flex: 1 1 200px;
@@ -347,6 +476,7 @@ body,
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
 }
 
+/* Individual list item within the autocomplete dropdown */
 .dropdown-item {
     padding: 8px;
     cursor: pointer;
@@ -376,13 +506,11 @@ body,
     gap: 10px;
 }
 
-.modal-grid {
-    gap: 10px;
-}
-
-/* Individual Skin Cards */
+/* Standard grid item box functioning as a seamless clickable button */
 .card {
-    width: 130px;
+    display: flex;
+    flex-direction: column;
+    width: 165px;
     border-radius: 8px;
     padding: 10px;
     cursor: pointer;
@@ -390,24 +518,34 @@ body,
     justify-content: space-between;
 }
 
-.card:hover {
+#path-panel .card {
+    width: 140px;
+}
+
+/* Pop-out hover elevation indicating an interactive craftable item */
+.card:not(.not-craftable):hover {
     border-color: var(--accent-purple);
     transform: translateY(-3px);
     box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
 }
 
+.card.not-craftable {
+    cursor: default;
+}
+
+/* Fixed-height wrapper enforcing normalized proportions for skin imagery */
 .img-container {
     position: relative;
     width: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100px;
+    min-height: 120px;
 }
 
 .img-container img {
     max-width: 100%;
-    max-height: 100px;
+    max-height: 120px;
     object-fit: contain;
 }
 
@@ -440,7 +578,192 @@ body,
     font-weight: 900;
 }
 
-/* Trade-Up Simulation Modal */
+.uncraftable-badge,
+.clear-search-btn,
+.close-btn {
+    background: var(--accent-purple-transparent);
+    color: var(--accent-purple-soft);
+    border: 1px solid rgba(var(--accent-purple-rgb), 0.4);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.uncraftable-badge {
+    position: absolute;
+    bottom: 5px;
+    left: 5px;
+    padding: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    z-index: 5;
+    cursor: not-allowed;
+}
+
+/* Flex column managing the vertical stack of inputs below trade-up ingredients */
+.ingredient-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    width: 100%;
+}
+
+/* Horizontal counter wrapper handling dynamic plus/minus quantity changes */
+.qty-control {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    width: 100%;
+}
+
+.qty-btn {
+    flex: 0 0 30px;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.1s;
+}
+
+.qty-btn:hover {
+    background: var(--accent-purple-transparent);
+    color: var(--accent-purple-soft);
+}
+
+.ingredient-qty {
+    flex: 1;
+    width: 100%;
+    background: transparent !important;
+    border: none !important;
+    color: var(--text-main) !important;
+    font-size: 14px !important;
+    font-weight: bold;
+    text-align: center;
+    padding: 0 !important;
+    outline: none;
+}
+
+.float-control-group {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* 
+ * Condition dropdown overrides
+ * Inherits colors from the global .dropdown-list but restricts width, font scale
+ * and forces the menu to open to the left side to prevent obscuring inputs below
+ */
+.cond-dropdown {
+    position: relative;
+    flex: 0 0 32px;
+}
+
+.cond-dropdown-toggle {
+    background: transparent;
+    border: none;
+    color: var(--accent-purple-soft);
+    font-size: 11px;
+    font-weight: bold;
+    padding: 6px 2px;
+    cursor: pointer;
+    text-align: center;
+    width: 100%;
+    transition: 0.2s;
+}
+
+.cond-dropdown-toggle:hover {
+    color: var(--text-main);
+}
+
+.cond-dropdown .dropdown-list {
+    min-width: 40px;
+    top: 50%;
+    left: auto;
+    right: 100%;
+    transform: translateY(-50%);
+    border-radius: 6px;
+    margin-right: 4px;
+}
+
+.cond-dropdown .dropdown-item {
+    padding: 5px 4px;
+    font-size: 10px;
+    text-align: center;
+}
+
+.ingredient-float {
+    flex: 1;
+    width: 100%;
+    padding: 8px 4px !important;
+    font-size: 13px !important;
+    background: transparent !important;
+    color: var(--text-main) !important;
+    border: none !important;
+    border-left: 1px solid var(--border-subtle) !important;
+    border-radius: 0;
+    text-align: center;
+    outline: none;
+    transition: 0.2s;
+    font-weight: 600;
+}
+
+.ingredient-float:focus {
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.ingredient-qty::-webkit-outer-spin-button,
+.ingredient-qty::-webkit-inner-spin-button,
+.ingredient-float::-webkit-outer-spin-button,
+.ingredient-float::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.ingredient-qty[type=number],
+.ingredient-float[type=number] {
+    appearance: textfield;
+}
+
+.outcome-stat {
+    margin-top: auto;
+    font-size: 11px;
+    color: var(--success-green);
+    font-weight: bold;
+    text-align: center;
+    background: rgba(164, 208, 7, 0.1);
+    border-radius: 4px;
+    padding: 3px;
+    border: 1px solid rgba(164, 208, 7, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.outcome-label {
+    text-transform: uppercase;
+    font-size: 10px;
+    margin-bottom: 2px;
+}
+
+.outcome-float {
+    color: var(--text-main);
+}
+
+/* Full screen blurred backdrop disabling background interaction */
 #overlay {
     display: none;
     position: fixed;
@@ -461,36 +784,56 @@ body,
     transform: translate(-50%, -50%);
     padding: 20px;
     border-radius: 12px;
-    width: 95%;
-    max-width: 900px;
+    width: 85vw;
+    max-width: 1800px;
     max-height: 90vh;
     z-index: 150;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    flex-direction: column;
+    align-items: center;
 }
 
 .modal-content {
-    gap: 20px;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 15px;
     width: 100%;
     overflow-y: auto;
-    padding-right: 5px;
+    overflow-x: hidden;
+    padding-bottom: 10px;
 }
 
 .modal-column {
-    width: 100%;
+    flex: 1 1 50%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    padding: 15px 10px;
+    border: 1px solid var(--border-subtle);
 }
 
 .close-btn {
     position: absolute;
     top: 12px;
-    right: 16px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
     cursor: pointer;
-    color: var(--text-muted);
-    font-size: 20px;
+    font-size: 14px;
+    font-weight: bold;
     transition: 0.2s;
 }
 
-.close-btn:hover {
-    color: #eb4b4b;
+.action-btn:hover,
+.close-btn:hover,
+.clear-search-btn:hover {
+    background: rgba(var(--accent-purple-rgb), 0.25);
+    color: var(--text-main);
+    box-shadow: 0 2px 8px rgba(var(--accent-purple-rgb), 0.2);
 }
 
 .is-target {
@@ -498,7 +841,7 @@ body,
     box-shadow: 0 0 10px var(--success-green);
 }
 
-/* Empty State Message */
+/* Fallback panel displayed when current filter parameters yield zero results */
 #no-results-msg {
     display: none;
     justify-content: center;
@@ -515,12 +858,9 @@ body,
     font-size: 13px;
 }
 
-
 /* =========================================
    8. SCROLLBARS & MEDIA QUERIES
    ========================================= */
-
-/* Custom Scrollbars */
 * {
     scrollbar-width: thin;
     scrollbar-color: var(--border-focus) var(--bg-body);
@@ -546,15 +886,28 @@ body,
 }
 
 /* Mobile Responsiveness */
-@media (max-width: 650px) {
+@media (max-width: 768px) {
+    #path-panel {
+        width: 95vw;
+    }
+
+    .modal-content {
+        flex-direction: column;
+    }
+
+    .modal-column {
+        flex-basis: 100%;
+    }
+
     #collections-container {
-        grid-template-columns: 1fr;
+        gap: 10px;
     }
 
     .nav-btn {
         flex: 1 1 calc(33% - 6px);
         padding: 6px 4px;
         font-size: 10px;
+        border-radius: 20px;
     }
 
     .custom-select,
