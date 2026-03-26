@@ -430,7 +430,7 @@ function openTradeUp(id) {
     document.getElementById('path-panel').style.display = 'flex';
 
     const modalTitle = document.querySelector('.modal-title');
-    if (modalTitle) modalTitle.innerText = `Trade-Up Simulation: ${target.collection}`;
+    if (modalTitle) modalTitle.innerHTML = `Trade-Up Simulation<br><span style="font-size: 0.75em; color: var(--text-muted);">${target.collection}</span>`;
 
     const inputsEl = document.getElementById('inputs-list');
     const outcomesEl = document.getElementById('outcomes-list');
